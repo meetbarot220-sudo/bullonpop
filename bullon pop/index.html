@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SKY POPPERS // Retro Balloon Arcade</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="game-canvas" width="512" height="448"></canvas>
+
+    <div id="top-controls" aria-label="Game utilities">
+      <button id="btn-sound" class="hud-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">SFX: ON</button>
+      <button id="btn-fullscreen" class="hud-btn" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen">FULL</button>
+    </div>
+
+    <!-- Mobile-only touch controls (hidden on desktop PC via CSS & JS) -->
+    <div id="touch-controls" aria-hidden="true">
+      <div class="touch-left-group">
+        <button id="touch-left" class="touch-btn" aria-label="Move Left">&#9664;</button>
+        <button id="touch-right" class="touch-btn" aria-label="Move Right">&#9654;</button>
+      </div>
+      <div class="touch-right-group">
+        <button id="touch-flap" class="touch-btn touch-flap-btn" aria-label="Flap">FLAP</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

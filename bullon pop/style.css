@@ -1,0 +1,129 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #05050a;
+  font-family: 'Courier New', Courier, monospace;
+  touch-action: none;
+}
+
+#game-wrapper {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #0b0d1f 0%, #030308 100%);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background-color: #000010;
+}
+
+#top-controls {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 20;
+  opacity: 0.75;
+  transition: opacity 0.2s ease;
+}
+
+#top-controls:hover {
+  opacity: 1;
+}
+
+.hud-btn {
+  background: rgba(12, 16, 36, 0.85);
+  color: #fcfcfc;
+  border: 2px solid #5c6bc0;
+  padding: 5px 10px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border-radius: 3px;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.hud-btn:hover {
+  border-color: #ffd54f;
+  color: #ffd54f;
+}
+
+/* Touch controls are strictly hidden on PC / non-touch devices */
+#touch-controls {
+  display: none;
+  position: fixed;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  padding: 0 20px;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 30;
+}
+
+body.is-touch-device #touch-controls.active {
+  display: flex;
+}
+
+.touch-left-group,
+.touch-right-group {
+  display: flex;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  background: rgba(20, 28, 64, 0.55);
+  color: rgba(255, 255, 255, 0.9);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 24px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-btn.pressed {
+  background: rgba(255, 213, 79, 0.45);
+  border-color: #ffd54f;
+  transform: scale(0.95);
+}
+
+.touch-flap-btn {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  font-size: 16px;
+  letter-spacing: 1px;
+  background: rgba(211, 47, 47, 0.5);
+  border-color: rgba(255, 138, 128, 0.7);
+}
