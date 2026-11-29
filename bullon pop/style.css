@@ -27,6 +27,7 @@ html, body {
   justify-content: center;
   background: #060818;
   touch-action: none;
+  z-index: 1;
 }
 
 #game-canvas {
@@ -40,89 +41,52 @@ html, body {
   touch-action: none;
 }
 
-/* Deliberate Restart Button centered inside the End Screen panel */
-#end-actions {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, 66px);
-  z-index: 55;
-  display: flex;
-  justify-content: center;
-}
-
-#end-actions.hidden {
-  display: none;
-}
-
-.restart-btn {
-  background: linear-gradient(180deg, #ffd54f 0%, #f57f17 100%);
-  color: #090a14;
-  border: 3px solid #fcfcfc;
-  padding: 12px 28px;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 18px;
-  font-weight: bold;
-  letter-spacing: 2px;
-  cursor: pointer;
-  border-radius: 6px;
-  box-shadow: 0 4px 0 #8d4004, 0 6px 18px rgba(0, 0, 0, 0.75);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
-}
-
-.restart-btn:hover {
-  filter: brightness(1.08);
-}
-
-.restart-btn:active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #8d4004;
-}
-
-/* Touch controls: strictly hidden on desktop/PC */
+/* Separate UI overlay above canvas (visible on mobile/touchscreen, hidden on desktop) */
 #touch-controls {
   display: none;
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
   left: 0;
   right: 0;
-  padding: 0 max(18px, env(safe-area-inset-left)) 0 max(18px, env(safe-area-inset-right));
+  padding: 0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right));
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
-  z-index: 60;
+  z-index: 9999;
   touch-action: none;
 }
 
-body.is-touch-device #touch-controls.active {
+body.show-touch-controls #touch-controls.active {
   display: flex;
 }
 
 .touch-left-group,
 .touch-right-group {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   pointer-events: auto;
   touch-action: none;
 }
 
 .touch-btn {
-  width: 74px;
-  height: 74px;
+  width: 72px;
+  height: 72px;
   border-radius: 14px;
-  border: 3px solid rgba(64, 224, 255, 0.85);
-  background: rgba(10, 16, 40, 0.72);
+  border: 3px solid #40e0ff;
+  background: rgba(8, 14, 34, 0.72);
   color: #fcfcfc;
   font-family: 'Courier New', Courier, monospace;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: bold;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(64, 224, 255, 0.25);
   transition: transform 0.06s ease, background-color 0.06s ease, border-color 0.06s ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: none;
+  cursor: pointer;
 }
 
 .touch-btn.pressed {
@@ -133,12 +97,13 @@ body.is-touch-device #touch-controls.active {
 }
 
 .touch-flap-btn {
-  width: 84px;
-  height: 84px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
-  font-size: 32px;
-  background: rgba(180, 28, 36, 0.72);
-  border-color: rgba(255, 213, 79, 0.9);
+  font-size: 34px;
+  background: rgba(160, 22, 32, 0.72);
+  border-color: #ffd54f;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(255, 213, 79, 0.3);
 }
 
 .touch-flap-btn.pressed {
@@ -148,33 +113,16 @@ body.is-touch-device #touch-controls.active {
   transform: scale(0.92);
 }
 
-@media (max-width: 600px) {
-  .touch-btn {
-    width: 68px;
-    height: 68px;
-    font-size: 28px;
-  }
-  .touch-flap-btn {
-    width: 78px;
-    height: 78px;
-    font-size: 30px;
-  }
-  .restart-btn {
-    font-size: 16px;
-    padding: 10px 22px;
-  }
-}
-
 @media (max-height: 450px) and (orientation: landscape) {
   .touch-btn {
-    width: 58px;
-    height: 58px;
-    font-size: 24px;
+    width: 64px;
+    height: 64px;
+    font-size: 26px;
   }
   .touch-flap-btn {
-    width: 68px;
-    height: 68px;
-    font-size: 26px;
+    width: 72px;
+    height: 72px;
+    font-size: 28px;
   }
   #touch-controls {
     bottom: 10px;

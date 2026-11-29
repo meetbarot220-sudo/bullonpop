@@ -1,4 +1,4 @@
-// Main Game Loop, Adaptive Canvas, 3-2-1-GO Countdown, 90s Survival & End Screen
+// Main Game Loop, Adaptive Canvas, 3-2-1-GO Countdown, 90s Survival & Frozen End Screen
 (() => {
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
@@ -21,37 +21,47 @@
     }));
   }
 
-  // Mobile/touchscreen detection (never shows on desktop mouse-only PCs)
-  const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-  const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-  const isCoarse = window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches;
-  let isTouchDevice = hasTouch && (isCoarse || isMobileUA);
+  const touchControlsEl = document.getElementById('touch-controls');
+  let touchDetected = false;
 
-  function enableTouchMode() {
-    if (!isTouchDevice && hasTouch) {
-      isTouchDevice = true;
-    }
-    if (isTouchDevice) {
-      document.body.classList.add('is-touch-device');
-    }
+  function shouldShowTouchControls() {
+    const hasTouch =
+      touchDetected ||
+      ('ontouchstart' in window) ||
+      (navigator.maxTouchPoints > 0) ||
+      (navigator.msMaxTouchPoints > 0);
+    const isCoarseOrNoHover =
+      window.matchMedia('(any-pointer: coarse)').matches ||
+      window.matchMedia('(pointer: coarse)').matches ||
+      window.matchMedia('(hover: none)').matches;
+    const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const isMobileViewport = window.innerWidth <= 820 && window.innerHeight <= 1000;
+
+    return hasTouch || isCoarseOrNoHover || isMobileUA || isMobileViewport;
   }
-  if (isTouchDevice) {
-    document.body.classList.add('is-touch-device');
+
+  function updateTouchControlsVisibility() {
+    const allowed = shouldShowTouchControls();
+    document.body.classList.toggle('show-touch-controls', allowed);
+    const activeState = state === 'COUNTDOWN' || state === 'PLAYING';
+    touchControlsEl.classList.toggle('active', allowed && activeState);
   }
 
   window.addEventListener('touchstart', () => {
-    if (hasTouch) enableTouchMode();
-  }, { passive: true, once: true });
+    touchDetected = true;
+    updateTouchControlsVisibility();
+  }, { passive: true });
 
   window.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') enableTouchMode();
-  }, { passive: true, once: true });
+    if (e.pointerType === 'touch') {
+      touchDetected = true;
+      updateTouchControlsVisibility();
+    }
+  }, { passive: true });
 
-  const touchControlsEl = document.getElementById('touch-controls');
-  const endActionsEl = document.getElementById('end-actions');
-  const restartBtnEl = document.getElementById('btn-restart');
+  document.addEventListener('fullscreenchange', updateTouchControlsVisibility);
 
-  // Input state
+  // Shared input state for keyboard and mobile controls
   const input = {
     left: false,
     right: false,
@@ -92,51 +102,58 @@
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
 
-  // Mobile touch & pointer bindings (supports continuous hold + pressed animation)
-  function bindTouchBtn(id, prop, isFlap = false) {
+  // Pointer-based continuous hold controls (supports touch and mouse without duplicate events)
+  function bindPointerControl(id, prop, isFlap = false) {
     const btn = document.getElementById(id);
     if (!btn) return;
+    const activePointers = new Set();
 
-    const press = (e) => {
-      if (e.type === 'pointerdown' && e.pointerType !== 'touch') return;
+    const startHold = (e) => {
       e.preventDefault();
       e.stopPropagation();
       RetroAudio.unlock();
-      enableTouchMode();
-      if (state === 'PLAYING') {
-        if (isFlap && !input[prop]) input.flapJustPressed = true;
-        input[prop] = true;
+      if (e.pointerType === 'touch') touchDetected = true;
+
+      activePointers.add(e.pointerId);
+      if (btn.setPointerCapture) {
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
       }
+
+      if (isFlap && !input[prop]) {
+        input.flapJustPressed = true;
+      }
+      input[prop] = true;
       btn.classList.add('pressed');
     };
 
-    const release = (e) => {
-      if (e.type.startsWith('pointer') && e.pointerType !== 'touch') return;
+    const endHold = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      input[prop] = false;
-      btn.classList.remove('pressed');
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) {
+        input[prop] = false;
+        btn.classList.remove('pressed');
+      }
     };
 
-    btn.addEventListener('touchstart', press, { passive: false });
-    btn.addEventListener('touchend', release, { passive: false });
-    btn.addEventListener('touchcancel', release, { passive: false });
-    btn.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    btn.addEventListener('pointerdown', startHold, { passive: false });
+    btn.addEventListener('pointerup', endHold, { passive: false });
+    btn.addEventListener('pointercancel', endHold, { passive: false });
+    btn.addEventListener('pointerleave', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        endHold(e);
+      }
+    }, { passive: false });
 
-    btn.addEventListener('pointerdown', press, { passive: false });
-    btn.addEventListener('pointerup', release, { passive: false });
-    btn.addEventListener('pointercancel', release, { passive: false });
+    // Prevent browser scrolling/zooming on touch
+    btn.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    btn.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  bindTouchBtn('touch-left', 'left');
-  bindTouchBtn('touch-right', 'right');
-  bindTouchBtn('touch-flap', 'flapHeld', true);
-
-  restartBtnEl.addEventListener('click', () => {
-    RetroAudio.unlock();
-    startCountdownRun();
-    restartBtnEl.blur();
-  });
+  bindPointerControl('touch-left', 'left');
+  bindPointerControl('touch-right', 'right');
+  bindPointerControl('touch-flap', 'flapHeld', true);
 
   // Game State
   let state = 'COUNTDOWN';
@@ -167,7 +184,6 @@
       ctx.imageSmoothingEnabled = false;
       rebuildStars();
 
-      // Rebuild platforms & clamp entities cleanly to new bounds
       platforms = GameLevels.buildPlatforms();
       if (player) {
         player.x = Math.max(0, Math.min(dims.width - player.w, player.x));
@@ -178,6 +194,7 @@
         e.y = Math.min(dims.waterY - e.h - 4, e.y);
       }
     }
+    updateTouchControlsVisibility();
   }
 
   window.addEventListener('resize', syncCanvasSize);
@@ -239,23 +256,28 @@
     countdownElapsed = 0;
     lastCountdownLabel = '';
     state = 'COUNTDOWN';
+    updateTouchControlsVisibility();
   }
 
-  function triggerGameOver() {
-    state = 'GAME_OVER';
+  function clearInputs() {
     input.left = false;
     input.right = false;
     input.flapHeld = false;
     input.flapJustPressed = false;
+    document.querySelectorAll('.touch-btn').forEach((b) => b.classList.remove('pressed'));
+  }
+
+  function triggerGameOver() {
+    state = 'GAME_OVER';
+    clearInputs();
+    updateTouchControlsVisibility();
     RetroAudio.playGameOver();
   }
 
   function triggerSurvived() {
     state = 'VICTORY';
-    input.left = false;
-    input.right = false;
-    input.flapHeld = false;
-    input.flapJustPressed = false;
+    clearInputs();
+    updateTouchControlsVisibility();
     RetroAudio.playStageClear();
   }
 
@@ -393,13 +415,9 @@
     const WATER_Y = GameLevels.WATER_Y;
     waterPhase += dt * 3.5;
 
+    updateTouchControlsVisibility();
+
     const isEnded = state === 'GAME_OVER' || state === 'VICTORY';
-    endActionsEl.classList.toggle('hidden', !isEnded);
-
-    if (isTouchDevice) {
-      touchControlsEl.classList.toggle('active', state === 'PLAYING');
-    }
-
     if (isEnded || state === 'PAUSED') {
       input.flapJustPressed = false;
       return;
@@ -586,31 +604,31 @@
     const W = GameLevels.WIDTH;
     const H = GameLevels.HEIGHT;
     const boxW = Math.min(W - 24, 340);
-    const boxH = 228;
+    const boxH = 190;
     const boxX = Math.round(W * 0.5 - boxW * 0.5);
     const boxY = Math.round(H * 0.5 - boxH * 0.5);
 
-    ctx.fillStyle = 'rgba(6, 8, 24, 0.9)';
+    ctx.fillStyle = 'rgba(6, 8, 24, 0.92)';
     ctx.fillRect(boxX, boxY, boxW, boxH);
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
     ctx.strokeRect(boxX, boxY, boxW, boxH);
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold 28px "Courier New", monospace';
+    ctx.font = 'bold 30px "Courier New", monospace';
     ctx.fillStyle = color;
-    ctx.fillText(title, W * 0.5, boxY + 42);
+    ctx.fillText(title, W * 0.5, boxY + 46);
 
     ctx.font = 'bold 16px "Courier New", monospace';
     ctx.fillStyle = '#ffd54f';
-    ctx.fillText(`SCORE: ${score}`, W * 0.5, boxY + 84);
+    ctx.fillText(`SCORE: ${score}`, W * 0.5, boxY + 92);
 
     const survivedStr = state === 'VICTORY' ? '90s' : `${Math.floor(survivalElapsed)}s`;
     ctx.fillStyle = '#40e0ff';
-    ctx.fillText(`TIME SURVIVED: ${survivedStr}`, W * 0.5, boxY + 112);
+    ctx.fillText(`TIME SURVIVED: ${survivedStr}`, W * 0.5, boxY + 124);
 
     ctx.fillStyle = '#43d957';
-    ctx.fillText(`ENEMIES POPPED: ${enemiesPopped}`, W * 0.5, boxY + 140);
+    ctx.fillText(`ENEMIES POPPED: ${enemiesPopped}`, W * 0.5, boxY + 156);
   }
 
   function render() {
