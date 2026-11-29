@@ -11,19 +11,22 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: #05050a;
+  background-color: #060818;
   font-family: 'Courier New', Courier, monospace;
   touch-action: none;
+  overscroll-behavior: none;
 }
 
 #game-wrapper {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at center, #0b0d1f 0%, #030308 100%);
+  background: #060818;
+  touch-action: none;
 }
 
 #game-canvas {
@@ -33,55 +36,62 @@ html, body {
   object-fit: contain;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  background-color: #000010;
+  background-color: #060818;
+  touch-action: none;
 }
 
-#top-controls {
+/* Deliberate Restart Button centered inside the End Screen panel */
+#end-actions {
   position: fixed;
-  top: 10px;
-  right: 12px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, 66px);
+  z-index: 55;
   display: flex;
-  gap: 8px;
-  z-index: 20;
-  opacity: 0.75;
-  transition: opacity 0.2s ease;
+  justify-content: center;
 }
 
-#top-controls:hover {
-  opacity: 1;
+#end-actions.hidden {
+  display: none;
 }
 
-.hud-btn {
-  background: rgba(12, 16, 36, 0.85);
-  color: #fcfcfc;
-  border: 2px solid #5c6bc0;
-  padding: 5px 10px;
+.restart-btn {
+  background: linear-gradient(180deg, #ffd54f 0%, #f57f17 100%);
+  color: #090a14;
+  border: 3px solid #fcfcfc;
+  padding: 12px 28px;
   font-family: 'Courier New', Courier, monospace;
-  font-size: 12px;
+  font-size: 18px;
   font-weight: bold;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
   cursor: pointer;
-  border-radius: 3px;
-  text-shadow: 1px 1px 0 #000;
+  border-radius: 6px;
+  box-shadow: 0 4px 0 #8d4004, 0 6px 18px rgba(0, 0, 0, 0.75);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
-.hud-btn:hover {
-  border-color: #ffd54f;
-  color: #ffd54f;
+.restart-btn:hover {
+  filter: brightness(1.08);
 }
 
-/* Touch controls are strictly hidden on PC / non-touch devices */
+.restart-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #8d4004;
+}
+
+/* Touch controls: strictly hidden on desktop/PC */
 #touch-controls {
   display: none;
   position: fixed;
-  bottom: 18px;
+  bottom: max(16px, env(safe-area-inset-bottom));
   left: 0;
   right: 0;
-  padding: 0 20px;
+  padding: 0 max(18px, env(safe-area-inset-left)) 0 max(18px, env(safe-area-inset-right));
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
-  z-index: 30;
+  z-index: 60;
+  touch-action: none;
 }
 
 body.is-touch-device #touch-controls.active {
@@ -93,37 +103,80 @@ body.is-touch-device #touch-controls.active {
   display: flex;
   gap: 14px;
   pointer-events: auto;
+  touch-action: none;
 }
 
 .touch-btn {
-  width: 68px;
-  height: 68px;
-  border-radius: 12px;
-  border: 3px solid rgba(255, 255, 255, 0.45);
-  background: rgba(20, 28, 64, 0.55);
-  color: rgba(255, 255, 255, 0.9);
+  width: 74px;
+  height: 74px;
+  border-radius: 14px;
+  border: 3px solid rgba(64, 224, 255, 0.85);
+  background: rgba(10, 16, 40, 0.72);
+  color: #fcfcfc;
   font-family: 'Courier New', Courier, monospace;
-  font-size: 24px;
+  font-size: 30px;
   font-weight: bold;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(2px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  transition: transform 0.06s ease, background-color 0.06s ease, border-color 0.06s ease;
   -webkit-tap-highlight-color: transparent;
+  touch-action: none;
 }
 
 .touch-btn.pressed {
-  background: rgba(255, 213, 79, 0.45);
-  border-color: #ffd54f;
-  transform: scale(0.95);
+  background: rgba(64, 224, 255, 0.45);
+  border-color: #ffffff;
+  color: #ffffff;
+  transform: scale(0.92);
 }
 
 .touch-flap-btn {
-  width: 88px;
-  height: 88px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
-  font-size: 16px;
-  letter-spacing: 1px;
-  background: rgba(211, 47, 47, 0.5);
-  border-color: rgba(255, 138, 128, 0.7);
+  font-size: 32px;
+  background: rgba(180, 28, 36, 0.72);
+  border-color: rgba(255, 213, 79, 0.9);
+}
+
+.touch-flap-btn.pressed {
+  background: rgba(255, 82, 82, 0.88);
+  border-color: #ffffff;
+  color: #ffffff;
+  transform: scale(0.92);
+}
+
+@media (max-width: 600px) {
+  .touch-btn {
+    width: 68px;
+    height: 68px;
+    font-size: 28px;
+  }
+  .touch-flap-btn {
+    width: 78px;
+    height: 78px;
+    font-size: 30px;
+  }
+  .restart-btn {
+    font-size: 16px;
+    padding: 10px 22px;
+  }
+}
+
+@media (max-height: 450px) and (orientation: landscape) {
+  .touch-btn {
+    width: 58px;
+    height: 58px;
+    font-size: 24px;
+  }
+  .touch-flap-btn {
+    width: 68px;
+    height: 68px;
+    font-size: 26px;
+  }
+  #touch-controls {
+    bottom: 10px;
+  }
 }

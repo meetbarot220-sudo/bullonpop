@@ -2,27 +2,27 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SKY POPPERS // Retro Balloon Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SKY POPPERS // Balloon Survival</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="game-wrapper">
-    <canvas id="game-canvas" width="512" height="448"></canvas>
+    <canvas id="game-canvas" width="640" height="360"></canvas>
 
-    <div id="top-controls" aria-label="Game utilities">
-      <button id="btn-sound" class="hud-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">SFX: ON</button>
-      <button id="btn-fullscreen" class="hud-btn" title="Toggle Fullscreen (F)" aria-label="Toggle Fullscreen">FULL</button>
+    <!-- Deliberate Restart button positioned inside End Screen panel -->
+    <div id="end-actions" class="hidden">
+      <button id="btn-restart" class="restart-btn">PLAY AGAIN</button>
     </div>
 
-    <!-- Mobile-only touch controls (hidden on desktop PC via CSS & JS) -->
+    <!-- Mobile-only touch controls (hidden on desktop PC) -->
     <div id="touch-controls" aria-hidden="true">
       <div class="touch-left-group">
-        <button id="touch-left" class="touch-btn" aria-label="Move Left">&#9664;</button>
-        <button id="touch-right" class="touch-btn" aria-label="Move Right">&#9654;</button>
+        <button id="touch-left" class="touch-btn" aria-label="Move Left">&larr;</button>
+        <button id="touch-right" class="touch-btn" aria-label="Move Right">&rarr;</button>
       </div>
       <div class="touch-right-group">
-        <button id="touch-flap" class="touch-btn touch-flap-btn" aria-label="Flap">FLAP</button>
+        <button id="touch-flap" class="touch-btn touch-flap-btn" aria-label="Flap">&uarr;</button>
       </div>
     </div>
   </div>

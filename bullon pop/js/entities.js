@@ -1,10 +1,9 @@
-// Game Entities, Momentum Flight Physics & Balloon Combat
+// Game Entities, Momentum Flight Physics, Balloon Collection & Combat
 const GameEntities = (() => {
-  const W = GameLevels.WIDTH;
-  const WATER_Y = GameLevels.WATER_Y;
-  const HUD_H = GameLevels.HUD_HEIGHT;
+  const MAX_BALLOONS = 3;
 
   function wrapX(x, width) {
+    const W = GameLevels.WIDTH;
     const cx = x + width * 0.5;
     if (cx < 0) return x + W;
     if (cx >= W) return x - W;
@@ -12,6 +11,7 @@ const GameEntities = (() => {
   }
 
   function wrappedDeltaX(ax, aw, bx, bw) {
+    const W = GameLevels.WIDTH;
     let dx = (ax + aw * 0.5) - (bx + bw * 0.5);
     if (dx > W * 0.5) dx -= W;
     if (dx < -W * 0.5) dx += W;
@@ -19,6 +19,7 @@ const GameEntities = (() => {
   }
 
   function drawWrapped(ctx, drawFn, x, w) {
+    const W = GameLevels.WIDTH;
     drawFn(x);
     if (x < 0) drawFn(x + W);
     if (x + w > W) drawFn(x - W);
@@ -58,11 +59,11 @@ const GameEntities = (() => {
       this.y = y;
       this.text = text;
       this.color = color;
-      this.life = 0.85;
+      this.life = 0.9;
     }
 
     update(dt) {
-      this.y -= 28 * dt;
+      this.y -= 30 * dt;
       this.life -= dt;
     }
 
@@ -80,51 +81,23 @@ const GameEntities = (() => {
     }
   }
 
-  class BonusBubble {
-    constructor(x, y) {
-      this.x = x;
-      this.y = y;
-      this.w = 20;
-      this.h = 20;
-      this.vy = -52;
-      this.phase = Math.random() * Math.PI * 2;
-      this.alive = true;
-    }
-
-    update(dt) {
-      this.phase += dt * 4;
-      this.y += this.vy * dt;
-      this.x = wrapX(this.x + Math.sin(this.phase) * 28 * dt, this.w);
-      if (this.y < HUD_H - 24) {
-        this.alive = false;
-      }
-    }
-
-    draw(ctx) {
-      const sprite = PixelSprites.getBubble();
-      drawWrapped(ctx, (dx) => {
-        ctx.drawImage(sprite, Math.round(dx), Math.round(this.y));
-      }, this.x, this.w);
-    }
-  }
-
-  class BonusBalloon {
-    constructor(x, y, theme) {
+  class CollectibleBalloon {
+    constructor(x, y, theme = 'cyan') {
       this.x = x;
       this.y = y;
       this.w = 18;
       this.h = 20;
       this.theme = theme;
-      this.vy = -(62 + Math.random() * 28);
+      this.vy = -(48 + Math.random() * 20);
       this.phase = Math.random() * Math.PI * 2;
       this.alive = true;
     }
 
     update(dt) {
-      this.phase += dt * 3.2;
+      this.phase += dt * 3.5;
       this.y += this.vy * dt;
-      this.x = wrapX(this.x + Math.sin(this.phase) * 32 * dt, this.w);
-      if (this.y < HUD_H - 22) {
+      this.x = wrapX(this.x + Math.sin(this.phase) * 26 * dt, this.w);
+      if (this.y < GameLevels.HUD_HEIGHT - 24) {
         this.alive = false;
       }
     }
@@ -132,16 +105,21 @@ const GameEntities = (() => {
     draw(ctx) {
       const sprite = PixelSprites.getBalloon(this.theme);
       drawWrapped(ctx, (dx) => {
+        if (Math.floor(this.phase * 2) % 2 === 0) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(Math.round(dx) - 1, Math.round(this.y) - 1, this.w + 2, this.h - 2);
+        }
         ctx.drawImage(sprite, Math.round(dx), Math.round(this.y));
       }, this.x, this.w);
     }
   }
 
   function resolvePlatforms(entity, platforms, prevY, bounceFactor = 0.5) {
+    const W = GameLevels.WIDTH;
     entity.onGround = false;
 
     for (const p of platforms) {
-      // Check horizontal overlap (including wrapped edges)
       let overlapX = false;
       for (const offset of [0, -W, W]) {
         const ex = entity.x + offset;
@@ -155,21 +133,33 @@ const GameEntities = (() => {
       const prevBottom = prevY + entity.h;
       const currBottom = entity.y + entity.h;
 
-      // Landing on top of platform
-      if (entity.vy >= 0 && prevBottom <= p.y + 6 && currBottom >= p.y) {
+      if (entity.vy >= 0 && prevBottom <= p.y + 8 && currBottom >= p.y) {
         entity.y = p.y - entity.h;
         entity.vy = 0;
         entity.onGround = true;
         return;
       }
 
-      // Hitting underside of platform (with balloon height)
       const balloonOffset = entity.balloons > 0 ? 16 : 0;
       const prevTop = prevY - balloonOffset;
       const currTop = entity.y - balloonOffset;
-      if (entity.vy < 0 && prevTop >= p.y + p.h - 6 && currTop <= p.y + p.h) {
+      if (entity.vy < 0 && prevTop >= p.y + p.h - 8 && currTop <= p.y + p.h) {
         entity.y = p.y + p.h + balloonOffset;
         entity.vy = Math.abs(entity.vy) * bounceFactor;
+        return;
+      }
+
+      if (entity.y + entity.h > p.y + 2 && entity.y < p.y + p.h - 2) {
+        const distTop = Math.abs((entity.y + entity.h) - p.y);
+        const distBot = Math.abs((p.y + p.h) - entity.y);
+        if (distTop <= distBot) {
+          entity.y = p.y - entity.h;
+          entity.vy = Math.min(0, entity.vy);
+          entity.onGround = true;
+        } else {
+          entity.y = p.y + p.h + 2;
+          entity.vy = Math.max(20, Math.abs(entity.vy) * 0.4);
+        }
         return;
       }
     }
@@ -189,33 +179,24 @@ const GameEntities = (() => {
       this.flapTimer = 0;
       this.autoFlapCooldown = 0;
       this.walkTimer = 0;
-      this.invulnTimer = 1.2;
+      this.invulnTimer = 0;
       this.dead = false;
-      this.splashed = false;
     }
 
     update(dt, input, platforms, spawnSplash) {
+      const WATER_Y = GameLevels.WATER_Y;
+      const HUD_H = GameLevels.HUD_HEIGHT;
+
       if (this.dead) return;
+      if (this.balloons <= 0) {
+        this.dead = true;
+        return;
+      }
 
       if (this.invulnTimer > 0) this.invulnTimer -= dt;
       if (this.flapTimer > 0) this.flapTimer -= dt;
       if (this.autoFlapCooldown > 0) this.autoFlapCooldown -= dt;
 
-      if (this.balloons <= 0) {
-        // Falling into water without balloons
-        this.vy += 760 * dt;
-        this.y += this.vy * dt;
-        this.x = wrapX(this.x + this.vx * dt, this.w);
-        if (this.y + this.h >= WATER_Y && !this.splashed) {
-          this.splashed = true;
-          this.dead = true;
-          spawnSplash(this.x + this.w * 0.5, WATER_Y);
-          RetroAudio.playSplash();
-        }
-        return;
-      }
-
-      // Horizontal momentum
       const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       if (moveDir !== 0) {
         this.facingRight = moveDir > 0;
@@ -227,23 +208,21 @@ const GameEntities = (() => {
         if (moveDir === 0) {
           this.vx *= Math.exp(-10 * dt);
         }
-        this.vx = Math.max(-160, Math.min(160, this.vx));
+        this.vx = Math.max(-165, Math.min(165, this.vx));
         if (Math.abs(this.vx) > 12) {
           this.walkTimer += dt * 10;
         }
       } else {
-        const airAccel = 430;
+        const airAccel = 440;
         this.vx += moveDir * airAccel * dt;
-        // Gentle air drag for momentum-based flight
         this.vx *= Math.exp(-1.05 * dt);
-        this.vx = Math.max(-195, Math.min(195, this.vx));
+        this.vx = Math.max(-200, Math.min(200, this.vx));
       }
 
-      // Flapping (supports both tapping AND holding W/Space)
       const wantsFlap = input.flapJustPressed || (input.flapHeld && this.autoFlapCooldown <= 0);
       if (wantsFlap) {
-        const impulse = this.balloons >= 2 ? 150 : 126;
-        const maxUp = this.balloons >= 2 ? -225 : -185;
+        const impulse = this.balloons >= 2 ? 152 : 128;
+        const maxUp = this.balloons >= 2 ? -225 : -190;
         this.vy = Math.max(maxUp, Math.min(this.vy, 65) - impulse);
         this.onGround = false;
         this.flapTimer = 0.14;
@@ -251,8 +230,7 @@ const GameEntities = (() => {
         RetroAudio.playFlap();
       }
 
-      // Gravity
-      const gravity = this.balloons >= 2 ? 360 : 420;
+      const gravity = this.balloons >= 2 ? 355 : 415;
       this.vy += gravity * dt;
       this.vy = Math.min(270, this.vy);
 
@@ -260,7 +238,6 @@ const GameEntities = (() => {
       this.x = wrapX(this.x + this.vx * dt, this.w);
       this.y += this.vy * dt;
 
-      // Ceiling bounce
       const topLimit = HUD_H + 18;
       if (this.y < topLimit) {
         this.y = topLimit;
@@ -269,9 +246,8 @@ const GameEntities = (() => {
 
       resolvePlatforms(this, platforms, prevY, 0.45);
 
-      // Water hazard
-      if (this.y + this.h >= WATER_Y && !this.splashed) {
-        this.splashed = true;
+      if (this.y + this.h >= WATER_Y) {
+        this.balloons = 0;
         this.dead = true;
         spawnSplash(this.x + this.w * 0.5, WATER_Y);
         RetroAudio.playSplash();
@@ -281,7 +257,7 @@ const GameEntities = (() => {
     draw(ctx) {
       if (this.dead) return;
       if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 16) % 2 === 0) {
-        return; // retro invulnerability blink
+        return;
       }
 
       let anim = 'idle';
@@ -294,12 +270,15 @@ const GameEntities = (() => {
       const balloonSprite = PixelSprites.getBalloon('player');
 
       drawWrapped(ctx, (dx) => {
-        // Draw balloons above head
-        if (this.balloons === 2) {
+        if (this.balloons === 1) {
+          ctx.drawImage(balloonSprite, Math.round(dx + 3), Math.round(this.y - 18));
+        } else if (this.balloons === 2) {
           ctx.drawImage(balloonSprite, Math.round(dx - 4), Math.round(this.y - 18));
           ctx.drawImage(balloonSprite, Math.round(dx + 10), Math.round(this.y - 18));
-        } else if (this.balloons === 1) {
-          ctx.drawImage(balloonSprite, Math.round(dx + 3), Math.round(this.y - 18));
+        } else if (this.balloons >= 3) {
+          ctx.drawImage(balloonSprite, Math.round(dx - 7), Math.round(this.y - 17));
+          ctx.drawImage(balloonSprite, Math.round(dx + 3), Math.round(this.y - 22));
+          ctx.drawImage(balloonSprite, Math.round(dx + 13), Math.round(this.y - 17));
         }
 
         PixelSprites.drawFlipped(ctx, sprite, dx, this.y, !this.facingRight);
@@ -315,22 +294,25 @@ const GameEntities = (() => {
       this.h = 24;
       this.tier = cfg.tier || 'pink';
       this.speedMult = cfg.speedMult || 1;
-      this.vx = 0;
-      this.vy = 0;
+      this.vx = (Math.random() > 0.5 ? 1 : -1) * (65 + Math.random() * 30) * this.speedMult;
+      this.vy = -105 - Math.random() * 45;
       this.balloons = this.tier === 'gold' ? 2 : 1;
       this.maxBalloons = this.balloons;
-      this.state = 'inflate'; // 'inflate' | 'fly' | 'parachute' | 'falling'
-      this.stateTimer = cfg.startDelay || 0.8;
-      this.flapCooldown = Math.random() * 0.3;
+      this.state = 'fly';
+      this.stateTimer = 0;
+      this.flapCooldown = 0.1 + Math.random() * 0.25;
       this.flapAnim = 0;
-      this.facingRight = Math.random() > 0.5;
-      this.onGround = true;
-      this.invulnTimer = 0;
+      this.facingRight = this.vx > 0;
+      this.onGround = false;
+      this.invulnTimer = 0.25;
       this.dead = false;
       this.splashed = false;
     }
 
-    update(dt, player, platforms, spawnSplash, spawnBubble) {
+    update(dt, player, platforms, spawnSplash, spawnCollectible) {
+      const WATER_Y = GameLevels.WATER_Y;
+      const HUD_H = GameLevels.HUD_HEIGHT;
+
       if (this.dead) return;
       if (this.invulnTimer > 0) this.invulnTimer -= dt;
       if (this.flapAnim > 0) this.flapAnim -= dt;
@@ -343,14 +325,14 @@ const GameEntities = (() => {
           this.state = 'fly';
           this.balloons = this.maxBalloons;
           this.vy = -120;
-          this.vx = (Math.random() > 0.5 ? 1 : -1) * 70 * this.speedMult;
+          this.vx = (Math.random() > 0.5 ? 1 : -1) * 75 * this.speedMult;
         }
         return;
       }
 
       if (this.state === 'parachute') {
         this.vy = 48;
-        this.vx = Math.sin(performance.now() * 0.004 + this.x * 0.05) * 32;
+        this.vx = Math.sin(performance.now() * 0.004 + this.x * 0.05) * 34;
         const prevY = this.y;
         this.x = wrapX(this.x + this.vx * dt, this.w);
         this.y += this.vy * dt;
@@ -358,13 +340,13 @@ const GameEntities = (() => {
         resolvePlatforms(this, platforms, prevY, 0.2);
         if (this.onGround) {
           this.state = 'inflate';
-          this.stateTimer = 1.6;
+          this.stateTimer = 1.4;
         }
         if (this.y + this.h >= WATER_Y && !this.splashed) {
           this.splashed = true;
           this.dead = true;
           spawnSplash(this.x + this.w * 0.5, WATER_Y);
-          spawnBubble(this.x + 2, WATER_Y - 22);
+          spawnCollectible(this.x + 3, WATER_Y - 24);
           RetroAudio.playSplash();
         }
         return;
@@ -378,30 +360,28 @@ const GameEntities = (() => {
           this.splashed = true;
           this.dead = true;
           spawnSplash(this.x + this.w * 0.5, WATER_Y);
-          spawnBubble(this.x + 2, WATER_Y - 22);
+          spawnCollectible(this.x + 3, WATER_Y - 24);
           RetroAudio.playSplash();
         }
         return;
       }
 
-      // Flying AI
-      const tierBoost = this.tier === 'gold' ? 1.28 : this.tier === 'green' ? 1.14 : 1.0;
-      const targetSpeed = 85 * this.speedMult * tierBoost;
+      const tierBoost = this.tier === 'gold' ? 1.26 : this.tier === 'green' ? 1.14 : 1.0;
+      const targetSpeed = 90 * this.speedMult * tierBoost;
 
       const dx = wrappedDeltaX(player.x, player.w, this.x, this.w);
       const desiredDir = dx >= 0 ? 1 : -1;
-      this.vx += desiredDir * 140 * this.speedMult * dt;
+      this.vx += desiredDir * 148 * this.speedMult * dt;
       this.vx *= Math.exp(-0.9 * dt);
       this.vx = Math.max(-targetSpeed, Math.min(targetSpeed, this.vx));
       if (Math.abs(this.vx) > 8) this.facingRight = this.vx > 0;
 
-      // Flap to stay above water and try to get above player
       this.flapCooldown -= dt;
-      const targetY = Math.min(WATER_Y - 75, player.y - 26);
-      const shouldFlap = this.y > targetY || this.y > WATER_Y - 95;
+      const targetY = Math.min(WATER_Y - 82, player.y - 28);
+      const shouldFlap = this.y > targetY || this.y > WATER_Y - 100;
       if (shouldFlap && this.flapCooldown <= 0) {
-        this.vy = Math.max(-175, this.vy - 135);
-        this.flapCooldown = (0.28 + Math.random() * 0.18) / this.speedMult;
+        this.vy = Math.max(-180, this.vy - 138);
+        this.flapCooldown = (0.26 + Math.random() * 0.16) / this.speedMult;
         this.flapAnim = 0.14;
       }
 
@@ -414,7 +394,7 @@ const GameEntities = (() => {
 
       if (this.y < HUD_H + 18) {
         this.y = HUD_H + 18;
-        this.vy = Math.max(30, Math.abs(this.vy) * 0.45);
+        this.vy = Math.max(35, Math.abs(this.vy) * 0.45);
       }
 
       resolvePlatforms(this, platforms, prevY, 0.55);
@@ -423,7 +403,7 @@ const GameEntities = (() => {
         this.splashed = true;
         this.dead = true;
         spawnSplash(this.x + this.w * 0.5, WATER_Y);
-        spawnBubble(this.x + 2, WATER_Y - 22);
+        spawnCollectible(this.x + 3, WATER_Y - 24);
         RetroAudio.playSplash();
       }
     }
@@ -443,8 +423,7 @@ const GameEntities = (() => {
             ctx.drawImage(balloonSprite, Math.round(dx + 3), Math.round(this.y - 18));
           }
         } else if (this.state === 'inflate') {
-          // Inflating balloon grows smoothly
-          const progress = Math.max(0.25, 1 - this.stateTimer / 1.6);
+          const progress = Math.max(0.25, 1 - this.stateTimer / 1.4);
           const bw = Math.round(18 * progress);
           const bh = Math.round(20 * progress);
           ctx.drawImage(
@@ -464,10 +443,10 @@ const GameEntities = (() => {
   }
 
   return {
+    MAX_BALLOONS,
     Particle,
     FloatingText,
-    BonusBubble,
-    BonusBalloon,
+    CollectibleBalloon,
     Player,
     Enemy,
     wrappedDeltaX,
