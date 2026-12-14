@@ -58,7 +58,7 @@ const GameLevels = (() => {
     };
 
     const spawnPlatforms = platforms.slice(1);
-    const tiers = ['pink', 'green', 'pink', 'gold'];
+    const tiers = ['pink', 'green', 'orange', 'gold'];
 
     const enemies = [];
     for (let i = 0; i < INITIAL_BOTS; i++) {
@@ -90,7 +90,7 @@ const GameLevels = (() => {
       ? candidates[Math.floor(Math.random() * candidates.length)]
       : { x: playerX < WIDTH * 0.5 ? WIDTH - 56 : 32, y: HUD_HEIGHT + 44 };
 
-    const tiers = ['pink', 'green', 'gold'];
+    const tiers = ['pink', 'green', 'orange', 'gold'];
     const tier = tiers[Math.floor(Math.random() * tiers.length)];
     const speedMult = 1.0 + Math.min(0.45, elapsedSeconds / 180);
 

@@ -90,10 +90,11 @@ body.show-touch-controls #touch-controls.active {
 }
 
 .touch-btn.pressed {
-  background: rgba(64, 224, 255, 0.45);
+  background: rgba(64, 224, 255, 0.52);
   border-color: #ffffff;
   color: #ffffff;
-  transform: scale(0.92);
+  transform: scale(0.91);
+  box-shadow: 0 2px 8px rgba(64, 224, 255, 0.55);
 }
 
 .touch-flap-btn {

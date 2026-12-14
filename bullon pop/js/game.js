@@ -175,6 +175,8 @@
   let particles = [];
   let popups = [];
   let waterPhase = 0;
+  let shakeTimer = 0;
+  let flashTimer = 0;
 
   function syncCanvasSize() {
     const dims = GameLevels.computeDimensionsForViewport(window.innerWidth, window.innerHeight);
@@ -193,6 +195,8 @@
         e.x = Math.max(0, Math.min(dims.width - e.w, e.x));
         e.y = Math.min(dims.waterY - e.h - 4, e.y);
       }
+    } else if (stars.length === 0) {
+      rebuildStars();
     }
     updateTouchControlsVisibility();
   }
@@ -296,6 +300,7 @@
           e.vx = dx > 0 ? -80 : 80;
           e.vy = -75;
           enemiesPopped++;
+          shakeTimer = 0.14;
           addScore(500, e.x + 12, e.y, '+500 POP!', '#40e0ff');
           spawnPopParticles(e.x + 12, e.y + 12, '#fcfcfc', 12);
           RetroAudio.playEnemyEliminated();
@@ -308,8 +313,9 @@
             e.invulnTimer = 0.45;
             player.vy = -175;
             enemiesPopped++;
+            shakeTimer = 0.14;
             RetroAudio.playPop();
-            const popColor = e.tier === 'gold' ? '#ffd54f' : e.tier === 'green' ? '#43d957' : '#ff4da6';
+            const popColor = e.tier === 'gold' ? '#ffd54f' : e.tier === 'green' ? '#43d957' : e.tier === 'orange' ? '#ff9800' : '#ff4da6';
             spawnPopParticles(e.x + 12, e.y - 8, popColor, 14);
             addScore(250, e.x + 12, e.y - 10, '+250 POP!', '#ffd54f');
 
@@ -326,6 +332,7 @@
             player.invulnTimer = 1.25;
             player.vy = 90;
             e.vy = -145;
+            flashTimer = 0.15;
             RetroAudio.playHurt();
             spawnPopParticles(player.x + 12, player.y - 8, '#ff5252', 14);
 
@@ -414,6 +421,8 @@
     const W = GameLevels.WIDTH;
     const WATER_Y = GameLevels.WATER_Y;
     waterPhase += dt * 3.5;
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
 
     updateTouchControlsVisibility();
 
@@ -498,24 +507,58 @@
   function drawBackground() {
     const W = GameLevels.WIDTH;
     const H = GameLevels.HEIGHT;
-    ctx.fillStyle = '#060818';
+    const WATER_Y = GameLevels.WATER_Y;
+
+    // Retro banded night-sky depth gradient
+    ctx.fillStyle = '#040614';
     ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#070b22';
+    ctx.fillRect(0, Math.round(H * 0.35), W, Math.round(H * 0.35));
+    ctx.fillStyle = '#0b1230';
+    ctx.fillRect(0, Math.round(WATER_Y - 60), W, 60);
 
     const t = performance.now() * 0.002;
     for (const s of stars) {
-      const bright = Math.sin(t * s.speed + s.phase) > 0.2;
-      ctx.fillStyle = bright ? '#cfd8dc' : '#455a64';
+      const pulse = Math.sin(t * s.speed + s.phase);
+      const bright = pulse > 0.25;
+      if (bright && s.size === 2) {
+        // Subtle pixel star glow
+        ctx.fillStyle = 'rgba(207, 216, 220, 0.25)';
+        ctx.fillRect(s.x - 1, s.y, 4, 2);
+        ctx.fillRect(s.x, s.y - 1, 2, 4);
+      }
+      ctx.fillStyle = bright ? '#e3f2fd' : '#37474f';
       ctx.fillRect(s.x, s.y, s.size, s.size);
     }
   }
 
   function drawPlatforms() {
     for (const p of platforms) {
-      ctx.fillStyle = p.style === 'grass' ? '#5d4037' : '#3949ab';
+      // Subtle drop shadow underneath platform
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillRect(p.x + 2, p.y + p.h, p.w - 2, 3);
+
+      // Base texture
+      ctx.fillStyle = p.style === 'grass' ? '#5d4037' : '#303f9f';
       ctx.fillRect(p.x, p.y, p.w, p.h);
 
-      ctx.fillStyle = p.style === 'grass' ? '#43d957' : '#7986cb';
-      ctx.fillRect(p.x, p.y, p.w, 4);
+      // Top edge & highlight
+      if (p.style === 'grass') {
+        ctx.fillStyle = '#43d957';
+        ctx.fillRect(p.x, p.y, p.w, 4);
+        ctx.fillStyle = '#a5f59c';
+        ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 1);
+        // Little grass overhang pixels
+        ctx.fillStyle = '#2e7d32';
+        for (let gx = p.x + 6; gx < p.x + p.w - 6; gx += 12) {
+          ctx.fillRect(gx, p.y + 4, 3, 2);
+        }
+      } else {
+        ctx.fillStyle = '#5c6bc0';
+        ctx.fillRect(p.x, p.y, p.w, 4);
+        ctx.fillStyle = '#9fa8da';
+        ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 1);
+      }
 
       ctx.strokeStyle = '#090a14';
       ctx.lineWidth = 2;
@@ -532,18 +575,27 @@
     const H = GameLevels.HEIGHT;
     const WATER_Y = GameLevels.WATER_Y;
 
-    ctx.fillStyle = '#0d47a1';
+    ctx.fillStyle = '#0a3880';
     ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
 
-    ctx.fillStyle = '#40e0ff';
+    // Animated pixel wave crests & foam highlights
     for (let x = 0; x < W; x += 8) {
       const waveOffset = Math.round(Math.sin(waterPhase + x * 0.08) * 2);
+      ctx.fillStyle = '#40e0ff';
       ctx.fillRect(x, WATER_Y + waveOffset, 6, 3);
+      ctx.fillStyle = '#b2ebf2';
+      ctx.fillRect(x + 1, WATER_Y + waveOffset, 3, 1);
     }
-    ctx.fillStyle = '#1976d2';
-    for (let x = 4; x < W; x += 12) {
+
+    // Secondary wave & starlight water reflections
+    for (let x = 4; x < W; x += 14) {
       const waveOffset = Math.round(Math.cos(waterPhase + x * 0.07) * 2);
-      ctx.fillRect(x, WATER_Y + 8 + waveOffset, 8, 2);
+      ctx.fillStyle = '#1976d2';
+      ctx.fillRect(x, WATER_Y + 9 + waveOffset, 9, 2);
+      if ((x + Math.floor(waterPhase * 3)) % 28 < 6) {
+        ctx.fillStyle = 'rgba(178, 235, 242, 0.45)';
+        ctx.fillRect(x + 2, WATER_Y + 17 + waveOffset, 4, 2);
+      }
     }
   }
 
@@ -554,30 +606,34 @@
     ctx.fillStyle = '#090b1a';
     ctx.fillRect(0, 0, W, HUD_H);
     ctx.fillStyle = '#3949ab';
-    ctx.fillRect(0, HUD_H - 2, W, 2);
+    ctx.fillRect(0, HUD_H - 3, W, 2);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, HUD_H - 1, W, 1);
 
     ctx.font = 'bold 14px "Courier New", monospace';
     ctx.textBaseline = 'middle';
 
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffd54f';
-    ctx.fillText(`SCORE ${String(score).padStart(6, '0')}`, 12, 17);
+    const drawHudText = (text, x, y, color, align) => {
+      ctx.textAlign = align;
+      ctx.fillStyle = '#000';
+      ctx.fillText(text, x + 1, y + 1);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+    };
+
+    drawHudText(`SCORE ${String(score).padStart(6, '0')}`, 12, 16, '#ffd54f', 'left');
 
     const secs = Math.ceil(timeLeft);
     const urgent = state === 'PLAYING' && secs <= 15 && Math.floor(performance.now() / 250) % 2 === 0;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = urgent ? '#ff5252' : '#40e0ff';
-    ctx.fillText(`TIME ${String(secs).padStart(2, '0')}s`, W * 0.52, 17);
+    drawHudText(`TIME ${String(secs).padStart(2, '0')}s`, W * 0.52, 16, urgent ? '#ff5252' : '#40e0ff', 'center');
 
     const count = player ? Math.max(0, player.balloons) : 0;
     const miniBalloon = PixelSprites.getBalloon('player', 1);
-    const startX = W - 74;
+    const startX = W - 76;
     for (let i = 0; i < count; i++) {
-      ctx.drawImage(miniBalloon, startX + i * 11, 12);
+      ctx.drawImage(miniBalloon, startX + i * 11, 11);
     }
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#ff8a80';
-    ctx.fillText(`x${count}`, W - 12, 17);
+    drawHudText(`x${count}`, W - 12, 16, '#ff8a80', 'right');
   }
 
   function drawCountdown() {
@@ -595,6 +651,8 @@
     ctx.font = 'bold 64px "Courier New", monospace';
     ctx.fillStyle = '#000';
     ctx.fillText(label, 4, 4);
+    ctx.fillStyle = '#1a237e';
+    ctx.fillText(label, 2, 2);
     ctx.fillStyle = color;
     ctx.fillText(label, 0, 0);
     ctx.restore();
@@ -603,35 +661,60 @@
   function drawEndScreen(title, color) {
     const W = GameLevels.WIDTH;
     const H = GameLevels.HEIGHT;
-    const boxW = Math.min(W - 24, 340);
-    const boxH = 190;
+    const boxW = Math.min(W - 24, 344);
+    const boxH = 196;
     const boxX = Math.round(W * 0.5 - boxW * 0.5);
     const boxY = Math.round(H * 0.5 - boxH * 0.5);
 
-    ctx.fillStyle = 'rgba(6, 8, 24, 0.92)';
+    // Polished retro pixel-art panel with double border & corner rivets
+    ctx.fillStyle = 'rgba(6, 8, 24, 0.94)';
     ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
     ctx.strokeRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10);
+
+    // Corner rivets
+    ctx.fillStyle = color;
+    ctx.fillRect(boxX + 7, boxY + 7, 3, 3);
+    ctx.fillRect(boxX + boxW - 10, boxY + 7, 3, 3);
+    ctx.fillRect(boxX + 7, boxY + boxH - 10, 3, 3);
+    ctx.fillRect(boxX + boxW - 10, boxY + boxH - 10, 3, 3);
 
     ctx.textAlign = 'center';
     ctx.font = 'bold 30px "Courier New", monospace';
+    ctx.fillStyle = '#000';
+    ctx.fillText(title, W * 0.5 + 2, boxY + 48);
     ctx.fillStyle = color;
     ctx.fillText(title, W * 0.5, boxY + 46);
 
     ctx.font = 'bold 16px "Courier New", monospace';
     ctx.fillStyle = '#ffd54f';
-    ctx.fillText(`SCORE: ${score}`, W * 0.5, boxY + 92);
+    ctx.fillText(`SCORE: ${score}`, W * 0.5, boxY + 94);
 
     const survivedStr = state === 'VICTORY' ? '90s' : `${Math.floor(survivalElapsed)}s`;
     ctx.fillStyle = '#40e0ff';
-    ctx.fillText(`TIME SURVIVED: ${survivedStr}`, W * 0.5, boxY + 124);
+    ctx.fillText(`TIME SURVIVED: ${survivedStr}`, W * 0.5, boxY + 126);
 
     ctx.fillStyle = '#43d957';
-    ctx.fillText(`ENEMIES POPPED: ${enemiesPopped}`, W * 0.5, boxY + 156);
+    ctx.fillText(`ENEMIES POPPED: ${enemiesPopped}`, W * 0.5, boxY + 158);
   }
 
   function render() {
+    ctx.save();
+    if (shakeTimer > 0) {
+      const mag = Math.ceil((shakeTimer / 0.14) * 3);
+      ctx.translate(
+        Math.round((Math.random() - 0.5) * 2 * mag),
+        Math.round((Math.random() - 0.5) * 2 * mag)
+      );
+    }
+
     drawBackground();
     drawPlatforms();
 
@@ -643,6 +726,12 @@
 
     particles.forEach((p) => p.draw(ctx));
     popups.forEach((p) => p.draw(ctx));
+    ctx.restore();
+
+    if (flashTimer > 0) {
+      ctx.fillStyle = `rgba(255, 82, 82, ${(flashTimer / 0.15) * 0.32})`;
+      ctx.fillRect(0, 0, GameLevels.WIDTH, GameLevels.HEIGHT);
+    }
 
     drawHUD();
 

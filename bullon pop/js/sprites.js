@@ -1,17 +1,18 @@
-// Original 8-bit Pixel Art Sprites & Palette (2x2 pixel scale on 512x448 canvas)
+// Enhanced Original 8-bit Pixel Art Sprites & Palette (2x2 pixel scale)
 const PixelSprites = (() => {
   const cache = new Map();
 
-  // NES-inspired 8-bit color palette
+  // NES-inspired 8-bit color palette with shading tones
   const PALETTE = {
-    '.': null, // transparent
-    'K': '#090a14', // deep outline
-    'W': '#fcfcfc', // pure white
-    'S': '#ffcc99', // skin / peach
+    '.': null,
+    'K': '#080912', // crisp dark outline
+    'W': '#fcfcfc', // pure white highlight
+    'S': '#ffcc99', // skin peach
+    's': '#e09f70', // skin shadow
     'R': '#e52521', // retro red
-    'r': '#9c1010', // dark red
+    'r': '#9c1010', // dark red shade
     'B': '#2979ff', // bright blue
-    'b': '#15429e', // dark blue
+    'b': '#15429e', // dark blue shade
     'C': '#40e0ff', // cyan highlight
     'c': '#0091ea', // mid cyan
     'Y': '#ffd54f', // gold yellow
@@ -21,9 +22,9 @@ const PixelSprites = (() => {
     'P': '#ff4da6', // hot pink
     'p': '#a81462', // dark pink
     'O': '#ff7043', // orange
+    'o': '#bf360c', // dark orange
     'V': '#ab47bc', // violet
-    'M': '#90a4ae', // steel / grey
-    'm': '#455a64', // dark grey
+    'v': '#6a1b9a', // dark violet
   };
 
   function buildSprite(key, grid, scale = 2, customMap = null) {
@@ -53,79 +54,79 @@ const PixelSprites = (() => {
     return canvas;
   }
 
-  // Player frames (12x14 logical pixels -> 24x28 at scale 2)
-  const PLAYER_FLAP_DOWN = [
+  // Player frames (12x14 logical -> 24x28 at scale 2) with goggles, shading & boots
+  const PLAYER_IDLE = [
     '....KKKK....',
     '...KBBBBK...',
-    '..KBCWWCBK..',
-    '..KBKKKKBK..',
+    '..KBWCCWBK..',
+    '..KBKKKKbK..',
     '...KSSSSK...',
-    '...KSKKSK...',
-    '..KRRRRRRK..',
-    '.KSRRRRRRSK.',
-    '.KKBBBBBBKK.',
-    '...KBBBBK...',
-    '...KB..BK...',
+    '...KSKKsK...',
+    '..KRRRRrRK..',
+    '.KSRRRRrsSK.',
+    '.KKBBBBbbKK.',
+    '...KBBbbK...',
+    '...KB..bK...',
     '..KKK..KKK..',
   ];
 
   const PLAYER_FLAP_UP = [
     '.KK.KKKK.KK.',
     'KSKKBBBBKKSK',
-    '.KKBCWWCBKK.',
-    '..KBKKKKBK..',
+    '.KKBWCCWBKK.',
+    '..KBKKKKbK..',
     '...KSSSSK...',
-    '...KSKKSK...',
-    '..KRRRRRRK..',
-    '...KRRRRK...',
-    '...KBBBBK...',
-    '...KBBBBK...',
-    '...KB..BK...',
+    '...KSKKsK...',
+    '..KRRRRrRK..',
+    '...KRRRrsK..',
+    '...KBBBbbK..',
+    '...KBBbbK...',
+    '...KB..bK...',
     '..KKK..KKK..',
   ];
 
   const PLAYER_WALK_1 = [
     '....KKKK....',
     '...KBBBBK...',
-    '..KBCWWCBK..',
-    '..KBKKKKBK..',
+    '..KBWCCWBK..',
+    '..KBKKKKbK..',
     '...KSSSSK...',
-    '...KSKKSK...',
-    '..KRRRRRRK..',
-    '..KRRRRRRK..',
-    '...KBBBBK...',
-    '...KBBBBK...',
-    '..KKB..BKK..',
+    '...KSKKsK...',
+    '..KRRRRrRK..',
+    '..KRRRRrsK..',
+    '...KBBBbbK..',
+    '...KBBbbK...',
+    '..KKB..bKK..',
     '..KK....KK..',
   ];
 
   const PLAYER_WALK_2 = [
     '....KKKK....',
     '...KBBBBK...',
-    '..KBCWWCBK..',
-    '..KBKKKKBK..',
+    '..KBWCCWBK..',
+    '..KBKKKKbK..',
     '...KSSSSK...',
-    '...KSKKSK...',
-    '..KRRRRRRK..',
-    '..KRRRRRRK..',
-    '...KBBBBK...',
-    '...KBBBBK...',
+    '...KSKKsK...',
+    '..KRRRRrRK..',
+    '..KRRRRrsK..',
+    '...KBBBbbK..',
+    '...KBBbbK...',
     '....KBBK....',
     '...KK..KK...',
   ];
 
-  // Enemy frames (12x12 logical pixels -> 24x24 at scale 2)
+  // Enemy frames (12x12 logical -> 24x24 at scale 2) with shaded visor & suit
   const ENEMY_FLAP_DOWN = [
     '....KKKK....',
     '...KPPPPK...',
     '..KPWKKWPK..',
-    '..KPWKWWPK..',
-    '...KPPPPK...',
-    '..KOOOOOOK..',
-    '.KPOOOOOOPK.',
-    '.KKPPPPPPKK.',
-    '...KPPPPK...',
-    '...KP..PK...',
+    '..KPWKWWpK..',
+    '...KPPPpK...',
+    '..KOOOOooK..',
+    '.KPOOOOoopK.',
+    '.KKPPPPppKK.',
+    '...KPPPpK...',
+    '...KP..pK...',
     '..KKK..KKK..',
     '............',
   ];
@@ -134,23 +135,23 @@ const PixelSprites = (() => {
     '.KK.KKKK.KK.',
     'KPKKPPPPKKPK',
     '.KKPWKKWPKK.',
-    '..KPWKWWPK..',
-    '...KPPPPK...',
-    '..KOOOOOOK..',
-    '...KOOOOK...',
-    '...KPPPPK...',
-    '...KPPPPK...',
-    '...KP..PK...',
+    '..KPWKWWpK..',
+    '...KPPPpK...',
+    '..KOOOOooK..',
+    '...KOOOooK..',
+    '...KPPPpK...',
+    '...KPPPpK...',
+    '...KP..pK...',
     '..KKK..KKK..',
     '............',
   ];
 
-  // Balloon sprite (9x10 logical -> 18x20 at scale 2)
+  // Balloon sprite (9x10 logical -> 18x20 at scale 2) with crisp highlight & shading
   const BALLOON_GRID = [
     '..KKKKK..',
-    '.KCCWWCK.',
-    'KCCWCCCCK',
-    'KCCCCCCcK',
+    '.KCHWWCK.',
+    'KCWWCCCCK',
+    'KCHCCCCcK',
     'KCCCCCCcK',
     'KCCCCCccK',
     '.KCCCCcK.',
@@ -159,7 +160,6 @@ const PixelSprites = (() => {
     '....K....',
   ];
 
-  // Parachute sprite (14x9 logical -> 28x18 at scale 2)
   const PARACHUTE_GRID = [
     '....KKKKKK....',
     '..KKRRRRRRKK..',
@@ -172,7 +172,6 @@ const PixelSprites = (() => {
     '....K....K....',
   ];
 
-  // Bonus bubble (10x10 logical -> 20x20 at scale 2)
   const BUBBLE_GRID = [
     '..KKKKKK..',
     '.KCCCCCCK.',
@@ -187,22 +186,25 @@ const PixelSprites = (() => {
   ];
 
   const BALLOON_THEMES = {
-    player: { C: '#ff5252', c: '#b71c1c', W: '#ffcdd2' },
-    pink:   { C: '#ff4da6', c: '#ad1457', W: '#fce4ec' },
-    green:  { C: '#43d957', c: '#1b5e20', W: '#c8e6c9' },
-    gold:   { C: '#ffd54f', c: '#e65100', W: '#fff9c4' },
-    cyan:   { C: '#40e0ff', c: '#006064', W: '#e0f7fa' },
+    player: { C: '#ff5252', c: '#b71c1c', H: '#ff8a80', W: '#ffffff' },
+    pink:   { C: '#ff4da6', c: '#ad1457', H: '#ff80ab', W: '#ffffff' },
+    green:  { C: '#43d957', c: '#1b5e20', H: '#a5d6a7', W: '#ffffff' },
+    orange: { C: '#ff9800', c: '#bf360c', H: '#ffcc80', W: '#ffffff' },
+    gold:   { C: '#ffd54f', c: '#e65100', H: '#fff59d', W: '#ffffff' },
+    cyan:   { C: '#40e0ff', c: '#006064', H: '#b2ebf2', W: '#ffffff' },
   };
 
+  // Distinct color palettes for all 4 bots
   const ENEMY_THEMES = {
-    pink:  { P: '#ab47bc', O: '#4dd0e1' },
-    green: { P: '#26a69a', O: '#ffd54f' },
-    gold:  { P: '#e53935', O: '#fff176' },
+    pink:   { P: '#ab47bc', p: '#6a1b9a', O: '#4dd0e1', o: '#00838f' },
+    green:  { P: '#26a69a', p: '#00695c', O: '#ffd54f', o: '#f57f17' },
+    orange: { P: '#ff7043', p: '#bf360c', O: '#40c4ff', o: '#0277bd' },
+    gold:   { P: '#e53935', p: '#8e0000', O: '#fff176', o: '#fbc02d' },
   };
 
   return {
     getPlayer(animState, facingRight) {
-      let grid = PLAYER_FLAP_DOWN;
+      let grid = PLAYER_IDLE;
       if (animState === 'flap') grid = PLAYER_FLAP_UP;
       else if (animState === 'walk1') grid = PLAYER_WALK_1;
       else if (animState === 'walk2') grid = PLAYER_WALK_2;

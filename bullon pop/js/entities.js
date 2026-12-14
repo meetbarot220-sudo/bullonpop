@@ -104,13 +104,22 @@ const GameEntities = (() => {
 
     draw(ctx) {
       const sprite = PixelSprites.getBalloon(this.theme);
+      const bobY = Math.round(this.y + Math.sin(this.phase * 1.4) * 2);
       drawWrapped(ctx, (dx) => {
+        const rx = Math.round(dx);
+        // Subtle retro glow halo around collectible balloon
+        ctx.fillStyle = 'rgba(64, 224, 255, 0.16)';
+        ctx.fillRect(rx - 2, bobY - 2, this.w + 4, this.h + 2);
+
         if (Math.floor(this.phase * 2) % 2 === 0) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
           ctx.lineWidth = 1;
-          ctx.strokeRect(Math.round(dx) - 1, Math.round(this.y) - 1, this.w + 2, this.h - 2);
+          ctx.strokeRect(rx - 1, bobY - 1, this.w + 2, this.h - 2);
         }
-        ctx.drawImage(sprite, Math.round(dx), Math.round(this.y));
+        ctx.drawImage(sprite, rx, bobY);
+        // Visible hanging string
+        ctx.fillStyle = '#cfd8dc';
+        ctx.fillRect(rx + 8, bobY + 18, 2, 6);
       }, this.x, this.w);
     }
   }
@@ -270,18 +279,32 @@ const GameEntities = (() => {
       const balloonSprite = PixelSprites.getBalloon('player');
 
       drawWrapped(ctx, (dx) => {
+        const rx = Math.round(dx);
+        const ry = Math.round(this.y);
+        const headX = rx + 11;
+        const headY = ry + 3;
+
+        // Visible balloon strings connecting to player helmet
+        ctx.fillStyle = '#e0e0e0';
         if (this.balloons === 1) {
-          ctx.drawImage(balloonSprite, Math.round(dx + 3), Math.round(this.y - 18));
+          ctx.fillRect(rx + 11, ry - 1, 2, 5);
+          ctx.drawImage(balloonSprite, rx + 3, ry - 20);
         } else if (this.balloons === 2) {
-          ctx.drawImage(balloonSprite, Math.round(dx - 4), Math.round(this.y - 18));
-          ctx.drawImage(balloonSprite, Math.round(dx + 10), Math.round(this.y - 18));
+          ctx.fillRect(rx + 5, ry - 1, 2, 4);
+          ctx.fillRect(rx + 17, ry - 1, 2, 4);
+          ctx.fillRect(rx + 7, ry + 1, 10, 2);
+          ctx.drawImage(balloonSprite, rx - 4, ry - 20);
+          ctx.drawImage(balloonSprite, rx + 10, ry - 20);
         } else if (this.balloons >= 3) {
-          ctx.drawImage(balloonSprite, Math.round(dx - 7), Math.round(this.y - 17));
-          ctx.drawImage(balloonSprite, Math.round(dx + 3), Math.round(this.y - 22));
-          ctx.drawImage(balloonSprite, Math.round(dx + 13), Math.round(this.y - 17));
+          ctx.fillRect(rx + 2, ry, 2, 4);
+          ctx.fillRect(headX, ry - 4, 2, 7);
+          ctx.fillRect(rx + 20, ry, 2, 4);
+          ctx.drawImage(balloonSprite, rx - 7, ry - 19);
+          ctx.drawImage(balloonSprite, rx + 3, ry - 24);
+          ctx.drawImage(balloonSprite, rx + 13, ry - 19);
         }
 
-        PixelSprites.drawFlipped(ctx, sprite, dx, this.y, !this.facingRight);
+        PixelSprites.drawFlipped(ctx, sprite, rx, ry, !this.facingRight);
       }, this.x, this.w);
     }
   }
@@ -415,12 +438,18 @@ const GameEntities = (() => {
       const parachuteSprite = PixelSprites.getParachute();
 
       drawWrapped(ctx, (dx) => {
+        const rx = Math.round(dx);
+        const ry = Math.round(this.y);
         if (this.state === 'fly') {
+          ctx.fillStyle = '#cfd8dc';
           if (this.balloons >= 2) {
-            ctx.drawImage(balloonSprite, Math.round(dx - 3), Math.round(this.y - 18));
-            ctx.drawImage(balloonSprite, Math.round(dx + 9), Math.round(this.y - 18));
+            ctx.fillRect(rx + 6, ry - 1, 2, 4);
+            ctx.fillRect(rx + 16, ry - 1, 2, 4);
+            ctx.drawImage(balloonSprite, rx - 3, ry - 20);
+            ctx.drawImage(balloonSprite, rx + 9, ry - 20);
           } else if (this.balloons === 1) {
-            ctx.drawImage(balloonSprite, Math.round(dx + 3), Math.round(this.y - 18));
+            ctx.fillRect(rx + 11, ry - 1, 2, 4);
+            ctx.drawImage(balloonSprite, rx + 3, ry - 20);
           }
         } else if (this.state === 'inflate') {
           const progress = Math.max(0.25, 1 - this.stateTimer / 1.4);
@@ -428,16 +457,16 @@ const GameEntities = (() => {
           const bh = Math.round(20 * progress);
           ctx.drawImage(
             balloonSprite,
-            Math.round(dx + 12 - bw * 0.5),
-            Math.round(this.y - bh + 2),
+            Math.round(rx + 12 - bw * 0.5),
+            Math.round(ry - bh + 2),
             bw,
             bh
           );
         } else if (this.state === 'parachute') {
-          ctx.drawImage(parachuteSprite, Math.round(dx - 2), Math.round(this.y - 17));
+          ctx.drawImage(parachuteSprite, rx - 2, ry - 17);
         }
 
-        PixelSprites.drawFlipped(ctx, sprite, dx, this.y, !this.facingRight);
+        PixelSprites.drawFlipped(ctx, sprite, rx, ry, !this.facingRight);
       }, this.x, this.w);
     }
   }
