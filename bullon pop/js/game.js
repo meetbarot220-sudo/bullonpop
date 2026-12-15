@@ -8,17 +8,121 @@
   const MAX_ACTIVE_BOTS = 8;
 
   let stars = [];
+  let clouds = [];
+  let waterBubbles = [];
+  let bgCanvas = null;
+  let currentDpr = Math.min(2.5, window.devicePixelRatio || 1);
+
   function rebuildStars() {
     const W = GameLevels.WIDTH;
     const WATER_Y = GameLevels.WATER_Y;
     const HUD_H = GameLevels.HUD_HEIGHT;
-    stars = Array.from({ length: 56 }, () => ({
-      x: Math.floor(Math.random() * W),
-      y: HUD_H + 8 + Math.floor(Math.random() * Math.max(40, WATER_Y - HUD_H - 32)),
+    stars = Array.from({ length: 72 }, (_, i) => ({
+      x: Math.random() * W,
+      y: HUD_H + 8 + Math.random() * Math.max(40, WATER_Y - HUD_H - 48),
       phase: Math.random() * Math.PI * 2,
-      speed: 1.5 + Math.random() * 2.5,
-      size: Math.random() > 0.8 ? 2 : 1,
+      speed: 1.2 + Math.random() * 2.5,
+      layer: i % 5 === 0 ? 2 : i % 2 === 0 ? 1 : 0,
     }));
+
+    clouds = Array.from({ length: 4 }, (_, i) => ({
+      x: (W / 4) * i + Math.random() * 40,
+      y: HUD_H + 30 + (i % 2) * 36,
+      w: 62 + (i % 3) * 20,
+      speed: 5 + (i % 2) * 3,
+    }));
+
+    waterBubbles = Array.from({ length: 12 }, () => ({
+      x: Math.random() * W,
+      y: WATER_Y + 8 + Math.random() * 20,
+      r: 1.2 + Math.random() * 1.6,
+      speed: 8 + Math.random() * 10,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    rebuildBackdrop();
+  }
+
+  function rebuildBackdrop() {
+    const W = GameLevels.WIDTH;
+    const H = GameLevels.HEIGHT;
+    const WATER_Y = GameLevels.WATER_Y;
+    const dpr = currentDpr;
+
+    bgCanvas = document.createElement('canvas');
+    bgCanvas.width = Math.round(W * dpr);
+    bgCanvas.height = Math.round(H * dpr);
+    const bctx = bgCanvas.getContext('2d');
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Smooth atmospheric twilight-to-midnight sky gradient
+    const skyGrad = bctx.createLinearGradient(0, 0, 0, WATER_Y);
+    skyGrad.addColorStop(0, '#070b24');
+    skyGrad.addColorStop(0.5, '#0f1b4c');
+    skyGrad.addColorStop(1, '#1e3a8a');
+    bctx.fillStyle = skyGrad;
+    bctx.fillRect(0, 0, W, H);
+
+    // Soft glowing crescent moon
+    const moonX = W * 0.82;
+    const moonY = GameLevels.HUD_HEIGHT + 38;
+    const moonGlow = bctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 38);
+    moonGlow.addColorStop(0, 'rgba(254, 240, 138, 0.35)');
+    moonGlow.addColorStop(0.5, 'rgba(254, 240, 138, 0.10)');
+    moonGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    bctx.fillStyle = moonGlow;
+    bctx.beginPath();
+    bctx.arc(moonX, moonY, 38, 0, Math.PI * 2);
+    bctx.fill();
+
+    // Smooth crescent moon body (drawn onto temp layer to cut clean crescent)
+    bctx.save();
+    bctx.fillStyle = '#fef08a';
+    bctx.beginPath();
+    bctx.arc(moonX, moonY, 13, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.fillStyle = '#0a1236';
+    bctx.beginPath();
+    bctx.arc(moonX + 5.5, moonY - 3, 11, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.restore();
+
+    // Smooth distant mountain range 1 (far atmospheric peaks)
+    bctx.fillStyle = 'rgba(15, 23, 62, 0.78)';
+    bctx.beginPath();
+    bctx.moveTo(0, WATER_Y);
+    for (let x = 0; x <= W; x += 12) {
+      const h = 34 + Math.sin(x * 0.016) * 20 + Math.cos(x * 0.038) * 10;
+      bctx.lineTo(x, WATER_Y - h);
+    }
+    bctx.lineTo(W, WATER_Y);
+    bctx.closePath();
+    bctx.fill();
+
+    // Smooth closer mountain range 2 with soft moonlight rim
+    const mGrad = bctx.createLinearGradient(0, WATER_Y - 40, 0, WATER_Y);
+    mGrad.addColorStop(0, '#1e295b');
+    mGrad.addColorStop(1, '#11183c');
+    bctx.fillStyle = mGrad;
+    bctx.beginPath();
+    bctx.moveTo(0, WATER_Y);
+    for (let x = 0; x <= W; x += 10) {
+      const h = 18 + Math.sin(x * 0.025 + 1.4) * 13 + Math.cos(x * 0.052) * 6;
+      bctx.lineTo(x, WATER_Y - h);
+    }
+    bctx.lineTo(W, WATER_Y);
+    bctx.closePath();
+    bctx.fill();
+
+    bctx.strokeStyle = 'rgba(147, 197, 253, 0.22)';
+    bctx.lineWidth = 1.5;
+    bctx.beginPath();
+    for (let x = 0; x <= W; x += 10) {
+      const h = 18 + Math.sin(x * 0.025 + 1.4) * 13 + Math.cos(x * 0.052) * 6;
+      if (x === 0) bctx.moveTo(x, WATER_Y - h);
+      else bctx.lineTo(x, WATER_Y - h);
+    }
+    bctx.stroke();
   }
 
   const touchControlsEl = document.getElementById('touch-controls');
@@ -180,10 +284,15 @@
 
   function syncCanvasSize() {
     const dims = GameLevels.computeDimensionsForViewport(window.innerWidth, window.innerHeight);
-    if (canvas.width !== dims.width || canvas.height !== dims.height) {
-      canvas.width = dims.width;
-      canvas.height = dims.height;
-      ctx.imageSmoothingEnabled = false;
+    currentDpr = Math.min(2.5, window.devicePixelRatio || 1);
+    const targetW = Math.round(dims.width * currentDpr);
+    const targetH = Math.round(dims.height * currentDpr);
+
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       rebuildStars();
 
       platforms = GameLevels.buildPlatforms();
@@ -211,11 +320,12 @@
   }
 
   function spawnPopParticles(x, y, color = '#ff5252', count = 12) {
+    particles.push(new GameEntities.PopRing(x, y, color));
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
       const spd = 50 + Math.random() * 95;
       particles.push(
-        new GameEntities.Particle(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd - 30, color, 0.42, 3)
+        new GameEntities.Particle(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd - 30, color, 0.45, 3)
       );
     }
   }
@@ -424,6 +534,19 @@
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
     if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
 
+    // Subtle drifting clouds & underwater bubbles
+    for (const c of clouds) {
+      c.x += c.speed * dt;
+      if (c.x > W + 20) c.x = -c.w - 20;
+    }
+    for (const wb of waterBubbles) {
+      wb.y -= wb.speed * dt;
+      if (wb.y < WATER_Y + 3) {
+        wb.y = GameLevels.HEIGHT - 2;
+        wb.x = Math.floor(Math.random() * W);
+      }
+    }
+
     updateTouchControlsVisibility();
 
     const isEnded = state === 'GAME_OVER' || state === 'VICTORY';
@@ -507,66 +630,119 @@
   function drawBackground() {
     const W = GameLevels.WIDTH;
     const H = GameLevels.HEIGHT;
-    const WATER_Y = GameLevels.WATER_Y;
+    if (bgCanvas) {
+      ctx.drawImage(bgCanvas, 0, 0, W, H);
+    }
 
-    // Retro banded night-sky depth gradient
-    ctx.fillStyle = '#040614';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#070b22';
-    ctx.fillRect(0, Math.round(H * 0.35), W, Math.round(H * 0.35));
-    ctx.fillStyle = '#0b1230';
-    ctx.fillRect(0, Math.round(WATER_Y - 60), W, 60);
-
+    // Soft glowing stars
     const t = performance.now() * 0.002;
     for (const s of stars) {
       const pulse = Math.sin(t * s.speed + s.phase);
-      const bright = pulse > 0.25;
-      if (bright && s.size === 2) {
-        // Subtle pixel star glow
-        ctx.fillStyle = 'rgba(207, 216, 220, 0.25)';
-        ctx.fillRect(s.x - 1, s.y, 4, 2);
-        ctx.fillRect(s.x, s.y - 1, 2, 4);
+      if (s.layer === 2 && pulse > 0.1) {
+        const glow = ctx.createRadialGradient(s.x, s.y, 0.5, s.x, s.y, 5);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        glow.addColorStop(0.4, 'rgba(186, 230, 253, 0.4)');
+        glow.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = s.layer === 1
+          ? `rgba(226, 232, 240, ${0.45 + 0.45 * Math.max(0, pulse)})`
+          : `rgba(148, 163, 184, ${0.25 + 0.35 * Math.max(0, pulse)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.layer === 1 ? 1.2 : 0.8, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fillStyle = bright ? '#e3f2fd' : '#37474f';
-      ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+
+    // Soft fluffy drifting clouds
+    for (const c of clouds) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.12)';
+      ctx.beginPath();
+      ctx.arc(c.x + c.w * 0.25, c.y + 8, 9, 0, Math.PI * 2);
+      ctx.arc(c.x + c.w * 0.5, c.y + 4, 12, 0, Math.PI * 2);
+      ctx.arc(c.x + c.w * 0.75, c.y + 8, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 
   function drawPlatforms() {
     for (const p of platforms) {
-      // Subtle drop shadow underneath platform
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-      ctx.fillRect(p.x + 2, p.y + p.h, p.w - 2, 3);
+      ctx.save();
+      // Soft drop shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.beginPath();
+      ctx.roundRect(p.x + 2, p.y + 4, p.w, p.h, 6);
+      ctx.fill();
 
-      // Base texture
-      ctx.fillStyle = p.style === 'grass' ? '#5d4037' : '#303f9f';
-      ctx.fillRect(p.x, p.y, p.w, p.h);
-
-      // Top edge & highlight
       if (p.style === 'grass') {
-        ctx.fillStyle = '#43d957';
-        ctx.fillRect(p.x, p.y, p.w, 4);
-        ctx.fillStyle = '#a5f59c';
-        ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 1);
-        // Little grass overhang pixels
-        ctx.fillStyle = '#2e7d32';
-        for (let gx = p.x + 6; gx < p.x + p.w - 6; gx += 12) {
-          ctx.fillRect(gx, p.y + 4, 3, 2);
-        }
+        // Smooth rounded earth base
+        const earthGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        earthGrad.addColorStop(0, '#8d6e63');
+        earthGrad.addColorStop(1, '#4e342e');
+        ctx.fillStyle = earthGrad;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+
+        // Lush rounded grass top cap
+        const grassGrad = ctx.createLinearGradient(0, p.y, 0, p.y + 7);
+        grassGrad.addColorStop(0, '#86efac');
+        grassGrad.addColorStop(0.45, '#22c55e');
+        grassGrad.addColorStop(1, '#15803d');
+        ctx.fillStyle = grassGrad;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, 7, [6, 6, 3, 3]);
+        ctx.fill();
+
+        // Soft glossy highlight along top edge
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x + 6, p.y + 1.5);
+        ctx.lineTo(p.x + p.w - 6, p.y + 1.5);
+        ctx.stroke();
       } else {
-        ctx.fillStyle = '#5c6bc0';
-        ctx.fillRect(p.x, p.y, p.w, 4);
-        ctx.fillStyle = '#9fa8da';
-        ctx.fillRect(p.x + 2, p.y + 1, p.w - 4, 1);
+        // Smooth polished sky-stone platform
+        const stoneGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        stoneGrad.addColorStop(0, '#818cf8');
+        stoneGrad.addColorStop(0.28, '#4f46e5');
+        stoneGrad.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = stoneGrad;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+
+        // Subtle stone tile dividers
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.lineWidth = 1.2;
+        for (let bx = p.x + 18; bx < p.x + p.w - 8; bx += 18) {
+          ctx.beginPath();
+          ctx.moveTo(bx, p.y + 3);
+          ctx.lineTo(bx, p.y + p.h - 2);
+          ctx.stroke();
+        }
+
+        // Top rim light
+        ctx.strokeStyle = 'rgba(224, 231, 255, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x + 6, p.y + 1.5);
+        ctx.lineTo(p.x + p.w - 6, p.y + 1.5);
+        ctx.stroke();
       }
 
-      ctx.strokeStyle = '#090a14';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
-      ctx.fillStyle = '#090a14';
-      for (let bx = p.x + 16; bx < p.x + p.w - 4; bx += 16) {
-        ctx.fillRect(bx, p.y + 4, 2, p.h - 5);
-      }
+      // Clean outline
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -575,65 +751,98 @@
     const H = GameLevels.HEIGHT;
     const WATER_Y = GameLevels.WATER_Y;
 
-    ctx.fillStyle = '#0a3880';
-    ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+    ctx.save();
+    // Smooth flowing wave path
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, WATER_Y);
+    for (let x = 0; x <= W; x += 8) {
+      const waveY = WATER_Y + Math.sin(waterPhase + x * 0.045) * 2.5;
+      ctx.lineTo(x, waveY);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
 
-    // Animated pixel wave crests & foam highlights
-    for (let x = 0; x < W; x += 8) {
-      const waveOffset = Math.round(Math.sin(waterPhase + x * 0.08) * 2);
-      ctx.fillStyle = '#40e0ff';
-      ctx.fillRect(x, WATER_Y + waveOffset, 6, 3);
-      ctx.fillStyle = '#b2ebf2';
-      ctx.fillRect(x + 1, WATER_Y + waveOffset, 3, 1);
+    const waterGrad = ctx.createLinearGradient(0, WATER_Y - 2, 0, H);
+    waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.88)');
+    waterGrad.addColorStop(0.35, 'rgba(2, 132, 199, 0.92)');
+    waterGrad.addColorStop(1, 'rgba(12, 74, 110, 0.98)');
+    ctx.fillStyle = waterGrad;
+    ctx.fill();
+
+    // Glossy wave crest highlight
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const waveY = WATER_Y + Math.sin(waterPhase + x * 0.045) * 2.5;
+      if (x === 0) ctx.moveTo(x, waveY);
+      else ctx.lineTo(x, waveY);
+    }
+    ctx.stroke();
+
+    // Soft underwater ripples & reflections
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.25)';
+    ctx.lineWidth = 1.5;
+    for (let x = 12; x < W; x += 36) {
+      const ry = WATER_Y + 11 + Math.cos(waterPhase + x * 0.05) * 2;
+      ctx.beginPath();
+      ctx.moveTo(x, ry);
+      ctx.lineTo(x + 14, ry);
+      ctx.stroke();
     }
 
-    // Secondary wave & starlight water reflections
-    for (let x = 4; x < W; x += 14) {
-      const waveOffset = Math.round(Math.cos(waterPhase + x * 0.07) * 2);
-      ctx.fillStyle = '#1976d2';
-      ctx.fillRect(x, WATER_Y + 9 + waveOffset, 9, 2);
-      if ((x + Math.floor(waterPhase * 3)) % 28 < 6) {
-        ctx.fillStyle = 'rgba(178, 235, 242, 0.45)';
-        ctx.fillRect(x + 2, WATER_Y + 17 + waveOffset, 4, 2);
-      }
+    // Smooth rising bubbles
+    for (const wb of waterBubbles) {
+      const bx = wb.x + Math.sin(waterPhase + wb.phase) * 2.5;
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.6)';
+      ctx.beginPath();
+      ctx.arc(bx, wb.y, wb.r, 0, Math.PI * 2);
+      ctx.fill();
     }
+    ctx.restore();
   }
 
   function drawHUD() {
     const W = GameLevels.WIDTH;
     const HUD_H = GameLevels.HUD_HEIGHT;
 
-    ctx.fillStyle = '#090b1a';
+    const hudGrad = ctx.createLinearGradient(0, 0, 0, HUD_H);
+    hudGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+    hudGrad.addColorStop(1, 'rgba(15, 23, 42, 0.78)');
+    ctx.fillStyle = hudGrad;
     ctx.fillRect(0, 0, W, HUD_H);
-    ctx.fillStyle = '#3949ab';
-    ctx.fillRect(0, HUD_H - 3, W, 2);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, HUD_H - 1, W, 1);
 
-    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.strokeStyle = 'rgba(99, 102, 241, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, HUD_H - 1);
+    ctx.lineTo(W, HUD_H - 1);
+    ctx.stroke();
+
+    ctx.font = '800 14px "Trebuchet MS", system-ui, sans-serif';
     ctx.textBaseline = 'middle';
 
     const drawHudText = (text, x, y, color, align) => {
       ctx.textAlign = align;
-      ctx.fillStyle = '#000';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
       ctx.fillText(text, x + 1, y + 1);
       ctx.fillStyle = color;
       ctx.fillText(text, x, y);
     };
 
-    drawHudText(`SCORE ${String(score).padStart(6, '0')}`, 12, 16, '#ffd54f', 'left');
+    drawHudText(`SCORE ${String(score).padStart(6, '0')}`, 14, 17, '#fde047', 'left');
 
     const secs = Math.ceil(timeLeft);
     const urgent = state === 'PLAYING' && secs <= 15 && Math.floor(performance.now() / 250) % 2 === 0;
-    drawHudText(`TIME ${String(secs).padStart(2, '0')}s`, W * 0.52, 16, urgent ? '#ff5252' : '#40e0ff', 'center');
+    drawHudText(`TIME ${String(secs).padStart(2, '0')}s`, W * 0.52, 17, urgent ? '#f87171' : '#38bdf8', 'center');
 
     const count = player ? Math.max(0, player.balloons) : 0;
-    const miniBalloon = PixelSprites.getBalloon('player', 1);
-    const startX = W - 76;
+    const startX = W - 66;
     for (let i = 0; i < count; i++) {
-      ctx.drawImage(miniBalloon, startX + i * 11, 11);
+      CartoonArt.drawBalloon(ctx, startX + i * 11, 15, 4.5, 5.5, 'player');
     }
-    drawHudText(`x${count}`, W - 12, 16, '#ff8a80', 'right');
+    drawHudText(`x${count}`, W - 12, 17, '#fca5a5', 'right');
   }
 
   function drawCountdown() {
@@ -641,18 +850,17 @@
     const H = GameLevels.HEIGHT;
     const { label, progress } = getCountdownInfo();
     const scale = 1 + 0.35 * Math.max(0, 1 - progress * 1.8);
-    const color = label === 'GO!' ? '#43d957' : '#ffd54f';
+    const color = label === 'GO!' ? '#4ade80' : '#fde047';
 
     ctx.save();
     ctx.translate(W * 0.5, H * 0.5 - 6);
     ctx.scale(scale, scale);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 64px "Courier New", monospace';
-    ctx.fillStyle = '#000';
-    ctx.fillText(label, 4, 4);
-    ctx.fillStyle = '#1a237e';
-    ctx.fillText(label, 2, 2);
+    ctx.font = '900 66px "Trebuchet MS", system-ui, sans-serif';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.strokeText(label, 0, 0);
     ctx.fillStyle = color;
     ctx.fillText(label, 0, 0);
     ctx.restore();
@@ -663,55 +871,58 @@
     const H = GameLevels.HEIGHT;
     const boxW = Math.min(W - 24, 344);
     const boxH = 196;
-    const boxX = Math.round(W * 0.5 - boxW * 0.5);
-    const boxY = Math.round(H * 0.5 - boxH * 0.5);
+    const boxX = W * 0.5 - boxW * 0.5;
+    const boxY = H * 0.5 - boxH * 0.5;
 
-    // Polished retro pixel-art panel with double border & corner rivets
-    ctx.fillStyle = 'rgba(6, 8, 24, 0.94)';
-    ctx.fillRect(boxX, boxY, boxW, boxH);
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(boxX, boxY, boxW, boxH);
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 16, 40, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+    ctx.fill();
+
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
-    ctx.strokeRect(boxX, boxY, boxW, boxH);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10);
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+    ctx.stroke();
 
-    // Corner rivets
-    ctx.fillStyle = color;
-    ctx.fillRect(boxX + 7, boxY + 7, 3, 3);
-    ctx.fillRect(boxX + boxW - 10, boxY + 7, 3, 3);
-    ctx.fillRect(boxX + 7, boxY + boxH - 10, 3, 3);
-    ctx.fillRect(boxX + boxW - 10, boxY + boxH - 10, 3, 3);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(boxX + 6, boxY + 6, boxW - 12, boxH - 12, 12);
+    ctx.stroke();
 
     ctx.textAlign = 'center';
-    ctx.font = 'bold 30px "Courier New", monospace';
-    ctx.fillStyle = '#000';
-    ctx.fillText(title, W * 0.5 + 2, boxY + 48);
+    ctx.font = '900 30px "Trebuchet MS", system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillText(title, W * 0.5 + 1.5, boxY + 48);
     ctx.fillStyle = color;
     ctx.fillText(title, W * 0.5, boxY + 46);
 
-    ctx.font = 'bold 16px "Courier New", monospace';
-    ctx.fillStyle = '#ffd54f';
+    ctx.font = '700 16px "Trebuchet MS", system-ui, sans-serif';
+    ctx.fillStyle = '#fde047';
     ctx.fillText(`SCORE: ${score}`, W * 0.5, boxY + 94);
 
     const survivedStr = state === 'VICTORY' ? '90s' : `${Math.floor(survivalElapsed)}s`;
-    ctx.fillStyle = '#40e0ff';
+    ctx.fillStyle = '#38bdf8';
     ctx.fillText(`TIME SURVIVED: ${survivedStr}`, W * 0.5, boxY + 126);
 
-    ctx.fillStyle = '#43d957';
+    ctx.fillStyle = '#4ade80';
     ctx.fillText(`ENEMIES POPPED: ${enemiesPopped}`, W * 0.5, boxY + 158);
+    ctx.restore();
   }
 
   function render() {
+    ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
     ctx.save();
     if (shakeTimer > 0) {
-      const mag = Math.ceil((shakeTimer / 0.14) * 3);
+      const mag = (shakeTimer / 0.14) * 3;
       ctx.translate(
-        Math.round((Math.random() - 0.5) * 2 * mag),
-        Math.round((Math.random() - 0.5) * 2 * mag)
+        (Math.random() - 0.5) * 2 * mag,
+        (Math.random() - 0.5) * 2 * mag
       );
     }
 
@@ -729,7 +940,7 @@
     ctx.restore();
 
     if (flashTimer > 0) {
-      ctx.fillStyle = `rgba(255, 82, 82, ${(flashTimer / 0.15) * 0.32})`;
+      ctx.fillStyle = `rgba(239, 68, 68, ${(flashTimer / 0.15) * 0.28})`;
       ctx.fillRect(0, 0, GameLevels.WIDTH, GameLevels.HEIGHT);
     }
 
@@ -738,11 +949,11 @@
     if (state === 'COUNTDOWN') {
       drawCountdown();
     } else if (state === 'PAUSED') {
-      drawEndScreen('PAUSED', '#ffd54f');
+      drawEndScreen('PAUSED', '#fde047');
     } else if (state === 'GAME_OVER') {
-      drawEndScreen('GAME OVER', '#ff5252');
+      drawEndScreen('GAME OVER', '#f87171');
     } else if (state === 'VICTORY') {
-      drawEndScreen('SURVIVED!', '#43d957');
+      drawEndScreen('SURVIVED!', '#4ade80');
     }
   }
 
